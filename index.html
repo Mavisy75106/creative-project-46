@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Prompt Benchmark — CLAUDE.md Config Comparison</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  background: #0a0a1a;
+  color: #e0e0f0;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.header {
+  text-align: center;
+  padding: 2rem 1rem;
+  background: linear-gradient(180deg, #12122a 0%, #0a0a1a 100%);
+  border-bottom: 1px solid #2a2a4a;
+}
+.header h1 {
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  background: linear-gradient(90deg, #ff6b6b, #ff9f43, #4ade80, #00d4ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.5rem;
+}
+.header p {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* Prompt Input */
+.prompt-section {
+  background: #111128;
+  border: 1px solid #2a2a4a;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.prompt-section h2 {
+  font-size: 1rem;
+  color: #00d4ff;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.prompt-box {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.prompt-input {
+  flex: 1;
+  background: #08081a;
+  border: 1px solid #1a1a3a;
+  border-radius: 6px;
+  padding: 0.8rem;
+  color: #e0e0f0;
+  font-family: inherit;
+  font-size: 0.85rem;
+  resize: vertical;
+  min-height: 60px;
+}
+.prompt-input:focus {
+  outline: none;
+  border-color: #7b2fff;
+}
+.btn-run {
+  background: linear-gradient(90deg, #7b2fff, #00d4ff);
+  border: none;
+  color: white;
+  padding: 0.8rem 2rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-run:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-run:active { transform: translateY(0); }
+.btn-run.running {
+  background: linear-gradient(90deg, #ff9f43, #ff6b6b);
+  pointer-events: none;
+}
+
+/* Benchmark Grid */
+.benchmark-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.config-card {
+  background: #0d0d20;
+  border: 1px solid #1e1e3e;
+  border-radius: 8px;
+  padding: 1.2rem;
+  position: relative;
+  transition: all 0.3s;
+}
+.config-card:hover {
+  border-color: #3a3a5a;
+  transform: translateY(-2px);
+}
+.config-card.best {
+  border-color: #4ade80;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.15);
+}
+.config-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.8rem;
+}
+.config-name {
+  font-size: 0.85rem;
+  color: #ccc;
+  font-weight: bold;
+}
+.config-badge {
+  font-size: 0.65rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: #1e1e3e;
+  color: #888;
+}
+.config-badge.best-badge {
+  background: #4ade80;
+  color: #000;
+}
+.config-desc {
+  font-size: 0.75rem;
+  color: #666;
+  margin-bottom: 0.8rem;
+  line-height: 1.4;
+}
+.config-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+.rule-tag {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  background: #1a1a3a;
+  color: #888;
+}
+.rule-tag.active {
+  background: #7b2fff;
+  color: #fff;
+}
+.rule-tag.inactive {
+  background: #0d0d20;
+  color: #333;
+  text-decoration: line-through;
+}
+
+/* Score display */
+.score-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+.score-item {
+  text-align: center;
+  padding: 0.5rem;
+  background: #08081a;
+  border-radius: 4px;
+  border: 1px solid #1a1a3a;
+}
+.score-value {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #00d4ff;
+}
+.score-label {
+  font-size: 0.65rem;
+  color: #555;
+  margin-top: 0.2rem;
+}
+
+/* Response preview */
+.response-preview {
+  background: #08081a;
+  border: 1px solid #1a1a3a;
+  border-radius: 4px;
+  padding: 0.8rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: #aaa;
+  max-height: 120px;
+  overflow-y: auto;
+  position: relative;
+}
+.response-preview .good { color: #4ade80; }
+.response-preview .warn { color: #ff9f43; }
+.response-preview .bad { color: #ff6b6b; }
+.response-preview .info { color: #888; }
+.response-preview::before {
+  content: 'AI Response Preview';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #08081a;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.6rem;
+  color: #444;
+  border-bottom: 1px solid #1a1a3a;
+}
+
+/* Leaderboard */
+.leaderboard {
+  background: #111128;
+  border: 1px solid #2a2a4a;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+}
+.leaderboard h2 {
+  font-size: 1rem;
+  color: #ff9f43;
+  margin-bottom: 1rem;
+}
+.lb-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 80px 80px 80px;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem;
+  background: #0d0d20;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  border: 1px solid #1e1e3e;
+}
+.lb-row.header {
+  background: transparent;
+  border: none;
+  padding: 0.5rem;
+}
+.lb-row.header div {
+  font-size: 0.7rem;
+  color: #555;
+}
+.lb-rank {
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-align: center;
+}
+.lb-rank.gold { color: #ffd700; }
+.lb-rank.silver { color: #c0c0c0; }
+.lb-rank.bronze { color: #cd7f32; }
+.lb-info {
+  font-size: 0.8rem;
+  color: #ccc;
+}
+.lb-info small {
+  display: block;
+  font-size: 0.65rem;
+  color: #666;
+  margin-top: 0.2rem;
+}
+.lb-score {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+.lb-bar-container {
+  grid-column: 2 / -1;
+  height: 4px;
+  background: #1e1e3e;
+  border-radius: 2px;
+  margin-top: 0.3rem;
+  overflow: hidden;
+}
+.lb-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+/* Comparison Matrix */
+.matrix-section {
+  background: #111128;
+  border: 1px solid #2a2a4a;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+  overflow-x: auto;
+}
+.matrix-section h2 {
+  font-size: 1rem;
+  color: #7b2fff;
+  margin-bottom: 1rem;
+}
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.matrix-table th, .matrix-table td {
+  padding: 0.6rem;
+  text-align: center;
+  border: 1px solid #1a1a3a;
+}
+.matrix-table th {
+  background: #0d0d20;
+  color: #888;
+  font-weight: normal;
+  font-size: 0.7rem;
+}
+.matrix-table td {
+  background: #08081a;
+  color: #aaa;
+}
+.matrix-table .self-compare {
+  color: #4ade80;
+  font-weight: bold;
+}
+.matrix-table .good-compare {
+  color: #4ade80;
+}
+.matrix-table .bad-compare {
+  color: #ff6b6b;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 2rem;
+  color: #333;
+  font-size: 0.7rem;
+  border-top: 1px solid #1a1a3a;
+  margin-top: 2rem;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0a0a1a; }
+::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a5a; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .benchmark-grid { grid-template-columns: 1fr; }
+  .lb-row { grid-template-columns: 30px 1fr; }
+  .lb-row > *:nth-child(n+3) { display: none; }
+  .prompt-box { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧪 AI Prompt Benchmark</h1>
+  <p>Compare how different CLAUDE.md configs affect AI response quality</p>
+</div>
+
+<div class="main">
+  <!-- Prompt Input -->
+  <div class="prompt-section">
+    <h2>📝 Enter a Test Prompt</h2>
+    <div class="prompt-box">
+      <textarea class="prompt-input" id="prompt-input" placeholder="Enter a coding task to benchmark (e.g., 'Refactor the authentication module to use JWT tokens')"></textarea>
+      <button class="btn-run" id="btn-run" onclick="runBenchmark()">▶ Run Benchmark</button>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+      <button onclick="setPrompt('Refactor the auth module to use JWT tokens')" style="flex:1; min-width: 200px; background: #0d0d20; border: 1px solid #1e1e3e; color: #888; padding: 0.4rem; border-radius: 4px; font-size: 0.7rem; cursor: pointer; font-family: inherit;">📋 Example: Refactor auth</button>
+      <button onclick="setPrompt('Add dark mode support to the entire app')" style="flex:1; min-width: 200px; background: #0d0d20; border: 1px solid #1e1e3e; color: #888; padding: 0.4rem; border-radius: 4px; font-size: 0.7rem; cursor: pointer; font-family: inherit;">📋 Example: Dark mode</button>
+      <button onclick="setPrompt('Design a caching strategy for the API layer')" style="flex:1; min-width: 200px; background: #0d0d20; border: 1px solid #1e1e3e; color: #888; padding: 0.4rem; border-radius: 4px; font-size: 0.7rem; cursor: pointer; font-family: inherit;">📋 Example: Caching strategy</button>
+    </div>
+  </div>
+
+  <!-- Config Cards -->
+  <h2 style="color: #00d4ff; font-size: 1rem; margin-bottom: 1rem;">⚡ Configuration Configurations</h2>
+  <div class="benchmark-grid" id="benchmark-grid">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="leaderboard" id="leaderboard" style="display: none;">
+    <h2>🏆 Benchmark Leaderboard</h2>
+    <div id="lb-content"></div>
+  </div>
+
+  <!-- Comparison Matrix -->
+  <div class="matrix-section" id="matrix-section" style="display: none;">
+    <h2>📊 Pairwise Comparison Matrix</h2>
+    <table class="matrix-table" id="matrix-table"></table>
+  </div>
+</div>
+
+<div class="footer">
+  Karpathy's 4 Rules × CLAUDE.md Configurations • Based on r/AIAgentsInAction research
+</div>
+
+<script>
+// Configuration presets
+const configs = [
+  {
+    id: 'baseline',
+    name: 'Baseline',
+    desc: 'No CLAUDE.md — blank slate session',
+    rules: [false, false, false, false],
+    color: '#ff6b6b'
+  },
+  {
+    id: 'rules-1',
+    name: 'Rule 1 Only',
+    desc: 'Ask, Don\'t Assume',
+    rules: [true, false, false, false],
+    color: '#ff9f43'
+  },
+  {
+    id: 'rules-12',
+    name: 'Rules 1+2',
+    desc: 'Ask + Simplest First',
+    rules: [true, true, false, false],
+    color: '#ffd700'
+  },
+  {
+    id: 'rules-all',
+    name: 'Karpathy Full Set',
+    desc: 'All 4 Rules activated',
+    rules: [true, true, true, true],
+    color: '#4ade80'
+  },
+  {
+    id: 'full-claudemd',
+    name: 'Full CLAUDE.md',
+    desc: '4 Rules + Behavior + Memory + Stack + Style',
+    rules: [true, true, true, true],
+    extra: true,
+    color: '#00d4ff'
+  },
+  {
+    id: 'custom-gpt',
+    name: 'Custom Optimized',
+    desc: '4 Rules + Memory.md + Error.md + Custom constraints',
+    rules: [true, true, true, true],
+    custom: true,
+    color: '#a855f7'
+  }
+];
+
+const ruleNames = ['Ask, Don\'t Assume', 'Simplest First', 'No Unrelated', 'Flag Uncertainty'];
+
+// Simulated benchmark scores
+function simulateScores(config, prompt) {
+  const baseAccuracy = 65;
+  let accuracy = baseAccuracy;
+  let efficiency = 50;
+  let correctness = 60;
+  
+  // Rule bonuses
+  if (config.rules[0]) { accuracy += 5; efficiency += 8; correctness += 3; }
+  if (config.rules[1]) { accuracy += 5; efficiency += 10; correctness += 6; }
+  if (config.rules[2]) { accuracy += 7; efficiency += 6; correctness += 10; }
+  if (config.rules[3]) { accuracy += 7; efficiency += 3; correctness += 8; }
+  
+  // Extra config bonus
+  if (config.extra) {
+    accuracy += 4; efficiency += 5; correctness += 3;
+  }
+  if (config.custom) {
+    accuracy += 3; efficiency += 2; correctness += 2;
+  }
+  
+  // Prompt difficulty factor (simulated)
+  const wordCount = prompt.split(' ').length;
+  if (wordCount > 10) {
+    // Harder prompt — advantage full configs
+    accuracy = Math.min(96, accuracy + 2);
+    correctness = Math.min(96, correctness + 3);
+  }
+  
+  // Add slight randomness
+  accuracy = Math.max(65, Math.min(96, accuracy + (Math.random() * 2 - 1)));
+  efficiency = Math.max(40, Math.min(95, efficiency + (Math.random() * 2 - 1)));
+  correctness = Math.max(55, Math.min(95, correctness + (Math.random() * 2 - 1)));
+  
+  return {
+    accuracy: Math.round(accuracy),
+    efficiency: Math.round(efficiency),
+    correctness: Math.round(correctness),
+    overall: Math.round((accuracy + efficiency + correctness) / 3)
+  };
+}
+
+// Generate simulated response preview
+function generatePreview(config, scores, prompt) {
+  const hasRules = config.rules.some(r => r);
+  const fullRules = config.rules.every(r => r);
+  const extra = config.extra || config.custom;
+  
+  let response = '<span class="info">💭 Analyzing: "' + prompt.substring(0, 40) + '..."</span>\n\n';
+  
+  if (!hasRules) {
+    response += '<span class="bad">🔄 Automatically refactoring auth to...</span>\n';
+    response += '<span class="warn">  • Changed 4 files (3 unrelated)</span>\n';
+    response += '<span class="warn">  • Used JWT without checking</span>\n';
+  } else {
+    if (config.rules[0]) {
+      response += '<span class="good">❓ "Should I use JWT or OAuth2? Which approach?"</span>\n';
+    }
+    if (config.rules[1]) {
+      response += '<span class="good">🔧 "Starting with config flag — simplest path"</span>\n';
+    }
+    if (config.rules[2]) {
+      response += '<span class="good">📁 Modified: auth.ts, types.ts (2/4 expected)</span>\n';
+      response += '<span class="info">  • utils.ts — unchanged (out of scope)</span>\n';
+    }
+    if (config.rules[3]) {
+      response += '<span class="good">⚠️ "~70% confident about bcrypt vs argon2"</span>\n';
+    }
+    if (extra) {
+      response += '<span class="info">📝 Session end → MEMORY.md updated</span>\n';
+    }
+  }
+  
+  if (config.custom) {
+    response += '<span class="good">✨ Custom constraints applied</span>\n';
+    response += '<span class="good">  • Tech stack: TypeScript + Next.js + Prisma</span>\n';
+  }
+  
+  return response;
+}
+
+// Render config cards
+function renderConfigCards() {
+  const grid = document.getElementById('benchmark-grid');
+  grid.innerHTML = '';
+  
+  configs.forEach(config => {
+    const card = document.createElement('div');
+    card.className = 'config-card animate-in';
+    card.id = `config-${config.id}`;
+    
+    const rulesHTML = config.rules.map((active, i) =>
+      `<span class="rule-tag ${active ? 'active' : 'inactive'}">${ruleNames[i]}</span>`
+    ).join('');
+    
+    card.innerHTML = `
+      <div class="config-header">
+        <div class="config-name">${config.name}</div>
+        <div class="config-badge" id="badge-${config.id}">Running...</div>
+      </div>
+      <div class="config-desc">${config.desc}</div>
+      <div class="config-rules">${rulesHTML}</div>
+      <div class="score-row" id="scores-${config.id}">
+        <div class="score-item"><div class="score-value" id="acc-${config.id}">--</div><div class="score-label">Accuracy</div></div>
+        <div class="score-item"><div class="score-value" id="eff-${config.id}">--</div><div class="score-label">Efficiency</div></div>
+        <div class="score-item"><div class="score-value" id="cor-${config.id}">--</div><div class="score-label">Correctness</div></div>
+      </div>
+      <div class="response-preview" id="resp-${config.id}">
+        <span class="info">Click "Run Benchmark" to see responses...</span>
+      </div>
+    `;
+    
+    grid.appendChild(card);
+  });
+}
+
+// Set example prompt
+function setPrompt(text) {
+  document.getElementById('prompt-input').value = text;
+}
+
+// Run benchmark
+function runBenchmark() {
+  const prompt = document.getElementById('prompt-input').value.trim();
+  if (!prompt) {
+    alert('Please enter a test prompt');
+    return;
+  }
+  
+  const btn = document.getElementById('btn-run');
+  btn.classList.add('running');
+  btn.textContent = '⏳ Running...';
+  
+  const results = [];
+  
+  // Sequential animation
+  let delay = 0;
+  configs.forEach((config, index) => {
+    setTimeout(() => {
+      const scores = simulateScores(config, prompt);
+      results.push({ config, scores });
+      
+      // Update UI
+      document.getElementById(`acc-${config.id}`).textContent = scores.accuracy + '%';
+      document.getElementById(`eff-${config.id}`).textContent = scores.efficiency + '%';
+      document.getElementById(`cor-${config.id}`).textContent = scores.correctness + '%';
+      document.getElementById(`resp-${config.id}`).innerHTML = generatePreview(config, scores, prompt);
+      document.getElementById(`acc-${config.id}`).style.color = config.color;
+      document.getElementById(`eff-${config.id}`).style.color = config.color;
+      document.getElementById(`cor-${config.id}`).style.color = config.color;
+      
+      // Mark best config
+      if (scores.overall >= 90) {
+        document.getElementById(`config-${config.id}`).classList.add('best');
+        const badge = document.getElementById(`badge-${config.id}`);
+        badge.textContent = '🏆 Best';
+        badge.classList.add('best-badge');
+      } else {
+        const badge = document.getElementById(`badge-${config.id}`);
+        badge.textContent = 'Complete';
+      }
+      
+      // Show leaderboard when all done
+      if (index === configs.length - 1) {
+        showLeaderboard(results);
+        showMatrix(results);
+        btn.classList.remove('running');
+        btn.textContent = '▶ Run Benchmark';
+      }
+    }, delay);
+    
+    delay += 400;
+  });
+}
+
+// Show leaderboard
+function showLeaderboard(results) {
+  const lb = document.getElementById('leaderboard');
+  const content = document.getElementById('lb-content');
+  lb.style.display = 'block';
+  
+  results.sort((a, b) => b.scores.overall - a.scores.overall);
+  
+  const medals = ['gold', 'silver', 'bronze'];
+  const medalTexts = ['🥇', '🥈', '🥉'];
+  
+  let html = '<div class="lb-row header"><div>Rank</div><div>Configuration</div><div>Accuracy</div><div>Efficiency</div><div>Correctness</div></div>';
+  
+  results.forEach((result, i) => {
+    const rankClass = medals[i] || '';
+    const medal = medalTexts[i] || (i + 1);
+    const scoreColor = result.scores.overall >= 85 ? '#4ade80' : result.scores.overall >= 70 ? '#ff9f43' : '#ff6b6b';
+    
+    html += `
+      <div class="lb-row animate-in" style="animation-delay: ${i * 0.1}s">
+        <div class="lb-rank ${rankClass}">${medal}</div>
+        <div class="lb-info">
+          ${result.config.name}
+          <small>${result.config.desc}</small>
+        </div>
+        <div class="lb-score" style="color: ${scoreColor}">${result.scores.accuracy}%</div>
+        <div class="lb-score" style="color: ${scoreColor}">${result.scores.efficiency}%</div>
+        <div class="lb-score" style="color: ${scoreColor}">${result.scores.correctness}%</div>
+      </div>
+    `;
+  });
+  
+  content.innerHTML = html;
+}
+
+// Show comparison matrix
+function showMatrix(results) {
+  const section = document.getElementById('matrix-section');
+  const table = document.getElementById('matrix-table');
+  section.style.display = 'block';
+  
+  results.sort((a, b) => b.scores.overall - a.scores.overall);
+  
+  let html = '<tr><th>Configuration</th>';
+  results.forEach(r => {
+    html += `<th>${r.config.name}</th>`;
+  });
+  html += '</tr>';
+  
+  results.forEach((row, i) => {
+    html += `<tr><td style="text-align: left; font-weight: bold;">${row.config.name}</td>`;
+    results.forEach((col, j) => {
+      if (i === j) {
+        html += `<td class="self-compare">—</td>`;
+      } else {
+        const diff = row.scores.overall - col.scores.overall;
+        const cls = diff > 5 ? 'good-compare' : diff < -5 ? 'bad-compare' : '';
+        const sign = diff > 0 ? '+' : '';
+        html += `<td class="${cls}">${sign}${diff}%</td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  
+  table.innerHTML = html;
+}
+
+// Initialize
+renderConfigCards();
+
+</script>
+</body>
+</html>
